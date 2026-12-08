@@ -1,8 +1,8 @@
 -- Studioの編集モードで実行します。手作業で作ったUnitを原型として使います。
 assert(not game:GetService("RunService"):IsRunning(), "プレイを停止してから実行してください")
 
-local unit = workspace:FindFirstChild("Unit")
-assert(unit and unit:IsA("Model"), "Workspaceに原型となるUnitモデルが必要です")
+local unit = workspace:FindFirstChild("Unit_Cross")
+assert(unit and unit:IsA("Model"), "Workspaceに原型となるUnit_Crossモデルが必要です")
 local floor = unit:FindFirstChild("Floor")
 assert(floor and floor:IsA("BasePart"), "Unit内にFloorが必要です")
 

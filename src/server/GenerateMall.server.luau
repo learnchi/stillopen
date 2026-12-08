@@ -8,8 +8,8 @@ local ServerStorage = game:GetService("ServerStorage")
 assert(COLUMNS >= 1 and COLUMNS % 1 == 0, "COLUMNSは1以上の整数にしてください")
 assert(ROWS >= 1 and ROWS % 1 == 0, "ROWSは1以上の整数にしてください")
 
-local template = workspace:FindFirstChild("Unit")
-assert(template and template:IsA("Model"), "Workspaceに原型のUnitモデルが必要です")
+local template = workspace:FindFirstChild("Unit_Cross")
+assert(template and template:IsA("Model"), "Workspaceに原型のUnit_Crossモデルが必要です")
 local floor = template:FindFirstChild("Floor")
 assert(floor and floor:IsA("BasePart"), "Unit内にFloorが必要です")
 local spawn = workspace:FindFirstChild("SpawnLocation")
@@ -56,8 +56,12 @@ for row = 1, ROWS do
 	end
 end
 
--- プレイ中だけ原型を退避します。停止すると編集用のUnitが元の場所に戻ります。
-template.Parent = ServerStorage
+-- 編集用に並べた全パターンをプレイ中だけ退避し、生成した床との重複を防ぎます。
+for _, model in workspace:GetChildren() do
+	if model:IsA("Model") and model.Name:match("^Unit_") and model:GetAttribute("Pattern") then
+		model.Parent = ServerStorage
+	end
+end
 mall.Parent = workspace
 
 -- 最前列の中央寄りのユニットから、隣のユニットがない-Z方向を向いて開始します。
