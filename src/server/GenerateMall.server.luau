@@ -4,24 +4,28 @@ local ROWS = 10
 
 local Players = game:GetService("Players")
 local ServerStorage = game:GetService("ServerStorage")
+local Lighting = game:GetService("Lighting")
+local MazeLayout = require(script.Parent.MazeLayout)
+local UnitTemplates = require(script.Parent.UnitTemplates)
 
-assert(COLUMNS >= 1 and COLUMNS % 1 == 0, "COLUMNSは1以上の整数にしてください")
-assert(ROWS >= 1 and ROWS % 1 == 0, "ROWSは1以上の整数にしてください")
-
-local template = workspace:FindFirstChild("Unit_Cross")
-assert(template and template:IsA("Model"), "Workspaceに原型のUnit_Crossモデルが必要です")
-local floor = template:FindFirstChild("Floor")
-assert(floor and floor:IsA("BasePart"), "Unit内にFloorが必要です")
+local templates, groups = UnitTemplates.Collect(workspace)
+local floor = groups.Entrance.Entrance[1].floor
 local spawn = workspace:FindFirstChild("SpawnLocation")
 assert(spawn and spawn:IsA("SpawnLocation"), "WorkspaceにSpawnLocationが必要です")
 assert(not workspace:FindFirstChild("Mall"), "Mallが既に存在します")
 
 -- 原型の床を基準に並べるため、柱の高さやモデルの基準点に依存しません。
 local origin = floor.CFrame
-local floorToPivot = floor.CFrame:ToObjectSpace(template:GetPivot())
 local cellWidth = floor.Size.X
 local cellDepth = floor.Size.Z
-local startColumn = math.ceil(COLUMNS / 2)
+assert(math.abs(cellWidth - cellDepth) < 0.001, "回転配置する床は正方形にしてください")
+for _, info in templates do
+	assert((info.floor.Size - floor.Size).Magnitude < 0.001, "全原型の床寸法をそろえてください")
+end
+local seed = Random.new():NextInteger(1, 2147483646)
+local random = Random.new(seed)
+local exitSide = MazeLayout.SunSide(origin:VectorToObjectSpace(Lighting:GetSunDirection()))
+local layout = MazeLayout.Generate(COLUMNS, ROWS, exitSide, seed)
 local startFloorFrame
 
 local mall = Instance.new("Folder")
@@ -30,41 +34,51 @@ mall:SetAttribute("Columns", COLUMNS)
 mall:SetAttribute("Rows", ROWS)
 mall:SetAttribute("CellWidth", cellWidth)
 mall:SetAttribute("CellDepth", cellDepth)
+mall:SetAttribute("Seed", seed)
+mall:SetAttribute("ExitSide", MazeLayout.Directions[exitSide].name)
+mall:SetAttribute("Origin", origin)
 
-for row = 1, ROWS do
-	for column = 1, COLUMNS do
-		local unit = template:Clone()
-		unit.Name = string.format("Unit_%02d_%02d", column, row)
+for _, cell in layout.cells do
+		local column, row = cell.x, cell.z
+		local key = cell.role == "Normal" and cell.pattern or cell.role
+		local candidates = groups[cell.role][key]
+		local info = candidates[random:NextInteger(1, #candidates)]
+		local turns = MazeLayout.Rotation(info.open, cell.open)
+		local unit = info.model:Clone()
+		unit.Name = string.format("%s_%02d_%02d", info.model.Name, column, row)
 		unit:SetAttribute("Column", column)
 		unit:SetAttribute("Row", row)
+		unit:SetAttribute("QuarterTurns", turns)
+		for direction, delta in MazeLayout.Directions do
+			unit:SetAttribute("Open" .. delta.name, cell.open[direction])
+		end
+		if cell.outside then unit:SetAttribute("Outside", MazeLayout.Directions[cell.outside].name) end
 		local floorFrame = origin * CFrame.new(
 			(column - (COLUMNS + 1) / 2) * cellWidth,
 			0,
 			(row - (ROWS + 1) / 2) * cellDepth
 		)
-		unit:PivotTo(floorFrame * floorToPivot)
+		local rotatedFloor = floorFrame * CFrame.Angles(0, -turns * math.pi / 2, 0)
+		unit:PivotTo(rotatedFloor * info.floorToPivot)
 		for _, part in unit:GetDescendants() do
 			if part:IsA("BasePart") then
 				part.Anchored = true
 			end
 		end
-		if row == 1 and column == startColumn then
-			startFloorFrame = floorFrame
+		if cell.role == "Entrance" then
+			startFloorFrame = floorFrame * CFrame.Angles(0, -(cell.outside - 1) * math.pi / 2, 0)
 			unit:SetAttribute("IsStart", true)
 		end
 		unit.Parent = mall
-	end
 end
 
 -- 編集用に並べた全パターンをプレイ中だけ退避し、生成した床との重複を防ぎます。
-for _, model in workspace:GetChildren() do
-	if model:IsA("Model") and model.Name:match("^Unit_") and model:GetAttribute("Pattern") then
-		model.Parent = ServerStorage
-	end
+for _, info in templates do
+	info.model.Parent = ServerStorage
 end
 mall.Parent = workspace
 
--- 最前列の中央寄りのユニットから、隣のユニットがない-Z方向を向いて開始します。
+-- エントランスの閉じた外側の面を向いて開始します。
 local startSurface = startFloorFrame * CFrame.new(0, floor.Size.Y / 2, 0)
 spawn.CFrame = startSurface * CFrame.new(0, spawn.Size.Y / 2, 0)
 spawn.Anchored = true
@@ -105,4 +119,5 @@ for _, player in Players:GetPlayers() do
 	setupPlayer(player)
 end
 
-print(string.format("Mall generated: %d x %d = %d units", COLUMNS, ROWS, COLUMNS * ROWS))
+print(string.format("Maze generated: %d x %d = %d units; seed=%d; exit=%s",
+	COLUMNS, ROWS, #layout.cells, seed, MazeLayout.Directions[exitSide].name))
