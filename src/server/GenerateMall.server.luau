@@ -7,8 +7,11 @@ local ServerStorage = game:GetService("ServerStorage")
 local Lighting = game:GetService("Lighting")
 local MazeLayout = require(script.Parent.MazeLayout)
 local UnitTemplates = require(script.Parent.UnitTemplates)
+local UnitLighting = require(script.Parent.UnitLighting)
 
 local templates, groups = UnitTemplates.Collect(workspace)
+-- 使用されない原型も含め、複製や退避を始める前に構成を検証します。
+for _, info in templates do UnitLighting.Inspect(info.model) end
 local floor = groups.Entrance.Entrance[1].floor
 local spawn = workspace:FindFirstChild("SpawnLocation")
 assert(spawn and spawn:IsA("SpawnLocation"), "WorkspaceにSpawnLocationが必要です")
@@ -69,6 +72,7 @@ for _, cell in layout.cells do
 			startFloorFrame = floorFrame * CFrame.Angles(0, -(cell.outside - 1) * math.pi / 2, 0)
 			unit:SetAttribute("IsStart", true)
 		end
+		UnitLighting.Initialize(unit)
 		unit.Parent = mall
 end
 
