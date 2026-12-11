@@ -10,7 +10,9 @@ local UnitTemplates = require(script.Parent.UnitTemplates)
 local UnitLighting = require(script.Parent.UnitLighting)
 local MallBlackout = require(script.Parent.MallBlackout)
 local Announcements = require(script.Parent.Announcements)
+local ServiceExitDoor = require(script.Parent.ServiceExitDoor)
 local controllers = {}
+local exitDoor
 
 local templates, groups = UnitTemplates.Collect(workspace)
 -- 使用されない原型も含め、複製や退避を始める前に構成を検証します。
@@ -76,6 +78,7 @@ for _, cell in layout.cells do
 			unit:SetAttribute("IsStart", true)
 		end
 		controllers[unit] = UnitLighting.Initialize(unit)
+		if cell.role == "ServiceExit" then exitDoor = ServiceExitDoor.Initialize(unit) end
 		unit.Parent = mall
 end
 
@@ -85,7 +88,8 @@ for _, info in templates do
 end
 mall.Parent = workspace
 MallBlackout.Initialize(mall, controllers, function()
-	Announcements.Broadcast("AllLightsOff")
+	local announcement = Announcements.Broadcast("AllLightsOff")
+	exitDoor.Open(announcement.startsAt)
 end)
 
 -- エントランスの閉じた外側の面を向いて開始します。
