@@ -4,8 +4,8 @@ if not RunService:IsStudio() then return end
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
--- 108studのユニットを80ピクセルで表示します。
-local MAP_SCALE = 80 / 108
+-- 108studのユニットを64ピクセルで表示します。
+local MAP_SCALE = 64 / 108
 local MAP_PADDING = 24
 local gui = Instance.new("ScreenGui")
 gui.Name = "DeveloperMap"
@@ -46,6 +46,11 @@ local close = create("TextButton", {
 	BackgroundColor3 = Color3.fromRGB(55, 65, 80), BorderSizePixel = 0,
 	Position = UDim2.new(1, -74, 0, 6), Size = UDim2.fromOffset(66, 28),
 }, panel)
+local bulkOff = create("TextButton", {
+	Name = "OffExceptServiceExit", Text = "通用口以外をすべてOFF", TextSize = 14, TextColor3 = ink,
+	BackgroundColor3 = Color3.fromRGB(55, 65, 80), BorderSizePixel = 0,
+	Position = UDim2.fromOffset(16, 42), Size = UDim2.new(1, -32, 0, 30),
+}, panel)
 local status = create("TextLabel", {
 	Text = "迷路の生成を待っています", TextSize = 14, TextColor3 = ink,
 	BackgroundTransparency = 1, Position = UDim2.new(0, 8, 1, -52),
@@ -56,8 +61,8 @@ local area = create("ScrollingFrame", {
 	BorderSizePixel = 0, ScrollingDirection = Enum.ScrollingDirection.XY,
 	ScrollBarThickness = 12, ScrollBarImageColor3 = ink,
 	CanvasSize = UDim2.fromOffset(0, 0),
-	BackgroundTransparency = 1, Position = UDim2.fromOffset(16, 44),
-	Size = UDim2.new(1, -32, 1, -104),
+	BackgroundTransparency = 1, Position = UDim2.fromOffset(16, 80),
+	Size = UDim2.new(1, -32, 1, -140),
 }, panel)
 local canvas = create("Frame", {
 	Position = UDim2.fromOffset(MAP_PADDING, MAP_PADDING),
@@ -66,15 +71,21 @@ local canvas = create("Frame", {
 
 local markers = {}
 local pending = false
-local function turnOff(unit)
+local function requestOff(action, unit)
 	if pending then return end
 	local remote = ReplicatedStorage:FindFirstChild("DeveloperMap")
 	if not remote then return end
 	pending = true
-	local ok, result = pcall(function() return remote:InvokeServer("off", unit) end)
+	bulkOff.Text = "消灯しています…"
+	local ok, result = pcall(function() return remote:InvokeServer(action, unit) end)
 	pending = false
+	bulkOff.Text = "通用口以外をすべてOFF"
 	if not ok or result ~= true then status.Text = "消灯できませんでした。もう一度操作してください" end
 end
+local function turnOff(unit)
+	requestOff("off", unit)
+end
+bulkOff.Activated:Connect(function() requestOff("offExceptServiceExit") end)
 
 -- 実物の位置に近い場所からユニットの中央へ寄せ、壁との重なりを避けます。
 local function breakerPosition(breaker, walls)

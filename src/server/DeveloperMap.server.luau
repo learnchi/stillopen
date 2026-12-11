@@ -63,6 +63,14 @@ remote.OnServerInvoke = function(_player, action, unitName)
 	local mall = workspace:FindFirstChild("Mall")
 	if not mall then return nil end
 	if action == "snapshot" then return snapshot(mall) end
+	if action == "offExceptServiceExit" then
+		for _, unit in mall:GetChildren() do
+			if not unit:IsA("Model") or unit:GetAttribute("Role") == "ServiceExit" then continue end
+			local panel = unit:FindFirstChild("BreakerPanel", true)
+			if panel and panel:IsA("Model") then unit:SetAttribute("LightsOn", false) end
+		end
+		return true
+	end
 	if action ~= "off" or type(unitName) ~= "string" then return false end
 	local unit = mall:FindFirstChild(unitName)
 	if not unit or not unit:IsA("Model") then return false end
