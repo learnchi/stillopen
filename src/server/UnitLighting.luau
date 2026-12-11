@@ -62,6 +62,7 @@ end
 
 function UnitLighting.Initialize(unit)
 	local info = UnitLighting.Inspect(unit)
+	local locked = false
 	-- 原型は変更せず、生成する複製側だけを補正します。
 	if not info.panel then
 		if unit:GetAttribute("LightsOn") then warn(unit.Name .. ": BreakerPanelがないため消灯します") end
@@ -108,7 +109,7 @@ function UnitLighting.Initialize(unit)
 		prompt.Parent = attachment
 	end
 	local function apply()
-		local on = unit:GetAttribute("LightsOn") == true and info.panel ~= nil
+		local on = not locked and unit:GetAttribute("LightsOn") == true and info.panel ~= nil
 		for _, light in info.lights do light.Enabled = on end
 		for _, part in info.neon do appearance(part, on) end
 		if info.panel then
@@ -121,17 +122,27 @@ function UnitLighting.Initialize(unit)
 	local controller = {}
 	function controller.SetOn(on)
 		assert(type(on) == "boolean", "点灯状態はBooleanで指定してください")
+		if locked then return end
 		unit:SetAttribute("LightsOn", on and info.panel ~= nil)
 		apply()
 	end
+	function controller.LockOff()
+		locked = true
+		if prompt then prompt.Enabled = false end
+		unit:SetAttribute("BreakerLocked", true)
+		unit:SetAttribute("LightsOn", false)
+		apply()
+	end
+	controller.HasControlledLights = #info.lights > 0
 	local changed = unit:GetAttributeChangedSignal("LightsOn"):Connect(function()
-		if not info.panel and unit:GetAttribute("LightsOn") ~= false then unit:SetAttribute("LightsOn", false) end
+		if (locked or not info.panel) and unit:GetAttribute("LightsOn") ~= false then unit:SetAttribute("LightsOn", false) end
 		apply()
 	end)
 	local triggered
 	if prompt then
 		local lastToggle = -math.huge
 		triggered = prompt.Triggered:Connect(function(player)
+			if locked then return end
 			local character = player.Character
 			local root = character and character:FindFirstChild("HumanoidRootPart")
 			local humanoid = character and character:FindFirstChildOfClass("Humanoid")

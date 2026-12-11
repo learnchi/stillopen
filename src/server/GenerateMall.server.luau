@@ -8,6 +8,9 @@ local Lighting = game:GetService("Lighting")
 local MazeLayout = require(script.Parent.MazeLayout)
 local UnitTemplates = require(script.Parent.UnitTemplates)
 local UnitLighting = require(script.Parent.UnitLighting)
+local MallBlackout = require(script.Parent.MallBlackout)
+local Announcements = require(script.Parent.Announcements)
+local controllers = {}
 
 local templates, groups = UnitTemplates.Collect(workspace)
 -- 使用されない原型も含め、複製や退避を始める前に構成を検証します。
@@ -72,7 +75,7 @@ for _, cell in layout.cells do
 			startFloorFrame = floorFrame * CFrame.Angles(0, -(cell.outside - 1) * math.pi / 2, 0)
 			unit:SetAttribute("IsStart", true)
 		end
-		UnitLighting.Initialize(unit)
+		controllers[unit] = UnitLighting.Initialize(unit)
 		unit.Parent = mall
 end
 
@@ -81,6 +84,9 @@ for _, info in templates do
 	info.model.Parent = ServerStorage
 end
 mall.Parent = workspace
+MallBlackout.Initialize(mall, controllers, function()
+	Announcements.Broadcast("AllLightsOff")
+end)
 
 -- エントランスの閉じた外側の面を向いて開始します。
 local startSurface = startFloorFrame * CFrame.new(0, floor.Size.Y / 2, 0)
