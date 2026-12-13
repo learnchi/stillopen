@@ -142,7 +142,7 @@ function UnitLighting.Initialize(unit)
 	if prompt then
 		local lastToggle = -math.huge
 		triggered = prompt.Triggered:Connect(function(player)
-			if locked then return end
+			if locked or player:GetAttribute("EscapeCompleted") then return end
 			local character = player.Character
 			local root = character and character:FindFirstChild("HumanoidRootPart")
 			local humanoid = character and character:FindFirstChildOfClass("Humanoid")

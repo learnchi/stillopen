@@ -11,12 +11,17 @@ local UnitLighting = require(script.Parent.UnitLighting)
 local MallBlackout = require(script.Parent.MallBlackout)
 local Announcements = require(script.Parent.Announcements)
 local ServiceExitDoor = require(script.Parent.ServiceExitDoor)
+local MallEscape = require(script.Parent.MallEscape)
 local controllers = {}
 local exitDoor
+local exitUnit
 
 local templates, groups = UnitTemplates.Collect(workspace)
 -- 使用されない原型も含め、複製や退避を始める前に構成を検証します。
-for _, info in templates do UnitLighting.Inspect(info.model) end
+for _, info in templates do
+	UnitLighting.Inspect(info.model)
+	if info.model:GetAttribute("Role") == "ServiceExit" then MallEscape.Inspect(info.model) end
+end
 local floor = groups.Entrance.Entrance[1].floor
 local spawn = workspace:FindFirstChild("SpawnLocation")
 assert(spawn and spawn:IsA("SpawnLocation"), "WorkspaceにSpawnLocationが必要です")
@@ -78,7 +83,10 @@ for _, cell in layout.cells do
 			unit:SetAttribute("IsStart", true)
 		end
 		controllers[unit] = UnitLighting.Initialize(unit)
-		if cell.role == "ServiceExit" then exitDoor = ServiceExitDoor.Initialize(unit) end
+		if cell.role == "ServiceExit" then
+			exitDoor = ServiceExitDoor.Initialize(unit)
+			exitUnit = unit
+		end
 		unit.Parent = mall
 end
 
@@ -87,6 +95,7 @@ for _, info in templates do
 	info.model.Parent = ServerStorage
 end
 mall.Parent = workspace
+MallEscape.Initialize(exitUnit)
 MallBlackout.Initialize(mall, controllers, function()
 	local announcement = Announcements.Broadcast("AllLightsOff")
 	exitDoor.Open(announcement.startsAt)
@@ -108,6 +117,8 @@ local function placeCharacter(character)
 	if not root or not humanoid or not character.Parent then
 		return
 	end
+	local player = Players:GetPlayerFromCharacter(character)
+	if player and player:GetAttribute("EscapeCompleted") then return end
 	-- R6とR15の足元を床より少し上にそろえ、再出現時も外向きにします。
 	local leg = character:FindFirstChild("Left Leg")
 	local height = humanoid.HipHeight + root.Size.Y / 2

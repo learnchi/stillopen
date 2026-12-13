@@ -85,6 +85,7 @@ end
 
 remote.OnServerInvoke = function(player, action, unitName)
 	if not RunService:IsStudio() then return nil end
+	if player:GetAttribute("EscapeCompleted") then return false end
 	local mall = workspace:FindFirstChild("Mall")
 	if not mall then return nil end
 	if action == "snapshot" then return snapshot(mall) end
