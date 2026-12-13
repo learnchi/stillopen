@@ -49,7 +49,12 @@ local close = create("TextButton", {
 local bulkOff = create("TextButton", {
 	Name = "OffExceptServiceExit", Text = "通用口以外をすべてOFF", TextSize = 14, TextColor3 = ink,
 	BackgroundColor3 = Color3.fromRGB(55, 65, 80), BorderSizePixel = 0,
-	Position = UDim2.fromOffset(16, 42), Size = UDim2.new(1, -32, 0, 30),
+	Position = UDim2.fromOffset(16, 42), Size = UDim2.new(0.5, -20, 0, 30),
+}, panel)
+local teleport = create("TextButton", {
+	Name = "TeleportToServiceExit", Text = "通用口へ瞬間移動", TextSize = 14, TextColor3 = ink,
+	BackgroundColor3 = Color3.fromRGB(55, 65, 80), BorderSizePixel = 0,
+	Position = UDim2.new(0.5, 4, 0, 42), Size = UDim2.new(0.5, -20, 0, 30),
 }, panel)
 local status = create("TextLabel", {
 	Text = "迷路の生成を待っています", TextSize = 14, TextColor3 = ink,
@@ -86,6 +91,21 @@ local function turnOff(unit)
 	requestOff("off", unit)
 end
 bulkOff.Activated:Connect(function() requestOff("offExceptServiceExit") end)
+teleport.Activated:Connect(function()
+	if pending then return end
+	local remote = ReplicatedStorage:FindFirstChild("DeveloperMap")
+	if not remote then return end
+	pending = true
+	teleport.Text = "移動しています…"
+	local ok, result = pcall(function() return remote:InvokeServer("teleportToServiceExit") end)
+	pending = false
+	teleport.Text = "通用口へ瞬間移動"
+	if ok and result == true then
+		panel.Visible = false
+	else
+		status.Text = "移動できませんでした。もう一度操作してください"
+	end
+end)
 
 -- 実物の位置に近い場所からユニットの中央へ寄せ、壁との重なりを避けます。
 local function breakerPosition(breaker, walls)

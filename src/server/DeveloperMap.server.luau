@@ -58,11 +58,37 @@ local function snapshot(mall)
 	return data
 end
 
-remote.OnServerInvoke = function(_player, action, unitName)
+local function teleportToServiceExit(player, mall)
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not root or not root:IsA("BasePart") or not humanoid or humanoid.Health <= 0 then return false end
+	if humanoid.SeatPart then return false end
+	for _, unit in mall:GetChildren() do
+		if not unit:IsA("Model") or unit:GetAttribute("Role") ~= "ServiceExit" then continue end
+		local floor = unit:FindFirstChild("Floor")
+		if not floor or not floor:IsA("BasePart") then return false end
+		-- 初期配置と同じ計算でR6・R15の足元を床の上にそろえます。
+		local height = humanoid.HipHeight + root.Size.Y / 2
+		local leg = character:FindFirstChild("Left Leg")
+		if humanoid.RigType == Enum.HumanoidRigType.R6 and leg and leg:IsA("BasePart") then
+			height += leg.Size.Y
+		end
+		local rootToPivot = root.CFrame:ToObjectSpace(character:GetPivot())
+		character:PivotTo(floor.CFrame * CFrame.new(0, floor.Size.Y / 2 + height + 0.5, 0) * rootToPivot)
+		root.AssemblyLinearVelocity = Vector3.zero
+		root.AssemblyAngularVelocity = Vector3.zero
+		return true
+	end
+	return false
+end
+
+remote.OnServerInvoke = function(player, action, unitName)
 	if not RunService:IsStudio() then return nil end
 	local mall = workspace:FindFirstChild("Mall")
 	if not mall then return nil end
 	if action == "snapshot" then return snapshot(mall) end
+	if action == "teleportToServiceExit" then return teleportToServiceExit(player, mall) end
 	if action == "offExceptServiceExit" then
 		for _, unit in mall:GetChildren() do
 			if not unit:IsA("Model") or unit:GetAttribute("Role") == "ServiceExit" then continue end
