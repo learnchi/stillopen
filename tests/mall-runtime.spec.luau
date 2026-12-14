@@ -20,7 +20,14 @@ for _, model in mall:GetChildren() do
 	local open = { true, true, true, true }
 	for _, part in model:GetDescendants() do
 		if part:IsA("BasePart") then
-			assert(part.Anchored)
+			if part.Name == "Model_Gent_Vent_Fan_1" and part.Parent.Name == "wallFan" then
+				local joint = part:FindFirstChild("Joint")
+				assert(joint and joint:IsA("Motor6D") and joint.Enabled and joint:GetAttribute("WallFanRotor"))
+				assert(joint.Part0 == part.Parent.HumanoidRootPart and joint.Part0.Anchored and joint.Part1 == part)
+				assert(not part.Anchored and not part.CanCollide and not part.CanTouch)
+			else
+				assert(part.Anchored)
+			end
 			if part.Name:lower() == "wall" then
 				local offset = origin:VectorToObjectSpace(part.Position - floor.Position)
 				local side = math.abs(offset.X) > math.abs(offset.Z)

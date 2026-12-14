@@ -6,6 +6,7 @@ local localizationTable
 local soundContainers = {
 	Speaker = { down = 1.2, up = 0.8 },
 	CeilingVent = { down = 4, up = 2 },
+	wallFan = { down = 4, up = 2 },
 }
 
 local function isContainer(object)
@@ -23,8 +24,9 @@ end
 
 function UnitLighting.Inspect(unit)
 	local panels, containers, lights, neon = {}, {}, {}, {}
-	local sounds = {}
+	local sounds, fans = {}, {}
 	for _, object in unit:GetDescendants() do
+		if object.Name == "wallFan" and object:IsA("Model") then table.insert(fans, object) end
 		if object.Name == "BreakerPanel" and object:IsA("Model") then table.insert(panels, object) end
 		if object.Name == "ControlledLighting" and isContainer(object) then table.insert(containers, object) end
 	end
@@ -60,7 +62,27 @@ function UnitLighting.Inspect(unit)
 			unit.Name .. ": BreakerPanelにGreenNeonとRedNeonが必要です")
 		assert(frame and frame:IsA("BasePart"), unit.Name .. ": BreakerPanelにframeが必要です")
 	end
-	return { panel = panel, lights = lights, neon = neon, green = green, red = red, frame = frame, sounds = sounds }
+	return { panel = panel, lights = lights, neon = neon, green = green, red = red, frame = frame, sounds = sounds, fans = fans }
+end
+
+local function prepareFan(fan)
+	local root = fan:FindFirstChild("HumanoidRootPart")
+	local blade = fan:FindFirstChild("Model_Gent_Vent_Fan_1")
+	local joint = blade and blade:FindFirstChild("Joint")
+	if not (root and root:IsA("BasePart") and blade and blade:IsA("BasePart")
+		and joint and joint:IsA("Motor6D") and joint.Part0 == root and joint.Part1 == blade) then
+		warn(fan:GetFullName() .. ": wallFanの羽根とJointの接続を確認してください")
+		return
+	end
+	-- GenerateMallが全パーツを固定した後、軸に接続済みの羽根だけを動かします。
+	root.Anchored = true
+	joint.Enabled = true
+	blade.CanCollide = false
+	blade.CanTouch = false
+	blade.Anchored = false
+	joint:SetAttribute("SpinDownSeconds", soundContainers.wallFan.down)
+	joint:SetAttribute("SpinUpSeconds", soundContainers.wallFan.up)
+	joint:SetAttribute("WallFanRotor", true)
 end
 
 local function translations()
@@ -81,6 +103,7 @@ end
 function UnitLighting.Initialize(unit)
 	local info = UnitLighting.Inspect(unit)
 	local locked = false
+	for _, fan in info.fans do prepareFan(fan) end
 	-- 音量は各クライアントのUnitSoundsだけが操作し、再生位置は進め続けます。
 	for sound, timing in info.sounds do
 		sound:SetAttribute("UnitSoundVolume", sound.Volume)
