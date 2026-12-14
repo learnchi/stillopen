@@ -43,6 +43,23 @@ for _, initial in { true, false } do
 	light.Brightness = 3
 	light.Range = 17
 	light.Parent = emitter
+	local speaker = Instance.new("Model")
+	speaker.Name = "Speaker"
+	speaker.Parent = unit
+	local mount = Instance.new("Part")
+	mount.Parent = speaker
+	local vent = Instance.new("Part")
+	vent.Name = "CeilingVent"
+	vent.Parent = unit
+	local function addSound(parent, volume)
+		local sound = Instance.new("Sound")
+		sound.Volume = volume
+		sound.Parent = parent
+		return sound
+	end
+	local music = addSound(mount, 0.75)
+	local fan = addSound(vent, 0.25)
+	local independent = addSound(unit.Floor, 0.5)
 	local originalColor = emitter.Color
 	local controller = Lighting.Initialize(unit)
 	local info = Lighting.Inspect(unit)
@@ -56,6 +73,11 @@ for _, initial in { true, false } do
 			if source:IsA("Light") then assert(source.Enabled == not on) end
 		end
 		assert(outside.Enabled and light.Brightness == 3 and light.Range == 17)
+		assert(music.Volume == 0 and music:GetAttribute("UnitSoundVolume") == 0.75)
+		assert(fan.Volume == 0 and fan:GetAttribute("UnitSoundVolume") == 0.25)
+		assert(music:GetAttribute("SpinDownSeconds") == 1.2 and music:GetAttribute("SpinUpSeconds") == 0.8)
+		assert(fan:GetAttribute("SpinDownSeconds") == 4 and fan:GetAttribute("SpinUpSeconds") == 2)
+		assert(independent.Volume == 0.5 and independent:GetAttribute("UnitSoundVolume") == nil)
 		assert(emitter.Material == (on and Enum.Material.Neon or Enum.Material.SmoothPlastic))
 		if on then assert(emitter.Color == originalColor) end
 	end
@@ -64,6 +86,10 @@ for _, initial in { true, false } do
 	check(not initial)
 	controller.SetOn(initial)
 	check(initial)
+	controller.LockOff()
+	controller.SetOn(true)
+	check(false)
+	unit:Destroy()
 end
 
 local noPanel = template:Clone()

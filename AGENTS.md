@@ -146,10 +146,25 @@ Studioへの配置とプレイでの確認手順は`studio/escape-setup.md`に�
 
 ### 10. 音楽と効果音
 
-館内放送は十字路ユニットから鳴らし、モール全体で再生タイミングをそろえる。
-光源のあるユニットからは空調音を薄く鳴らす。
+館内放送は「Speaker」モデルから鳴らし、モール全体で再生タイミングをそろえる。
+「CeilingVent」からは空調音を薄く鳴らす。
 ブレーカーを上げると「ガコン」と響き、そのユニットの空調音が止まる。下げると「ガチャン」と鳴り、空調音が再開する。
 全消灯時には館内放送を止める。通用口では鍵が「ガチャン」と開いたあと、重く錆びた鉄扉がゆっくり開くきしみを鳴らす。
+
+利用音源
+
+BGM
+https://opentracks.com/bgm/detail/8259
+
+アナウンス
+https://keikaku-hoso.com/%E8%A3%BD%E5%93%81%E7%B4%B9%E4%BB%8B/%E3%82%B5%E3%83%B3%E3%83%97%E3%83%AB%E9%9F%B3%E5%A3%B0/
+
+換気扇
+https://pixabay.com/ja/sound-effects/%E3%83%86%E3%82%AF%E3%83%8E%E3%83%AD%E3%82%B8%E3%83%BC-ventilador-31301/
+
+https://pixabay.com/ja/sound-effects/%E5%AE%B6%E5%BA%AD-noisy-ventilation-fan-61273/
+
+
 
 ### 11. ユニットの装飾
 

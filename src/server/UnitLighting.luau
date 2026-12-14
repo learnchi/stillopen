@@ -2,13 +2,28 @@
 local UnitLighting = {}
 local DISTANCE = 12
 local localizationTable
+-- 照明と連動する常時再生音。機器を増やすときはここに名前を追加します。
+local soundContainers = {
+	Speaker = { down = 1.2, up = 0.8 },
+	CeilingVent = { down = 4, up = 2 },
+}
 
 local function isContainer(object)
 	return object:IsA("BasePart") or object:IsA("Model")
 end
 
+local function soundTiming(sound, unit)
+	local ancestor = sound.Parent
+	while ancestor and ancestor ~= unit do
+		if soundContainers[ancestor.Name] and isContainer(ancestor) then return soundContainers[ancestor.Name] end
+		ancestor = ancestor.Parent
+	end
+	return nil
+end
+
 function UnitLighting.Inspect(unit)
 	local panels, containers, lights, neon = {}, {}, {}, {}
+	local sounds = {}
 	for _, object in unit:GetDescendants() do
 		if object.Name == "BreakerPanel" and object:IsA("Model") then table.insert(panels, object) end
 		if object.Name == "ControlledLighting" and isContainer(object) then table.insert(containers, object) end
@@ -23,6 +38,9 @@ function UnitLighting.Inspect(unit)
 		return false
 	end
 	for _, object in unit:GetDescendants() do
+		if object:IsA("Sound") then
+			sounds[object] = soundTiming(object, unit)
+		end
 		if controlled(object) then
 			if object:IsA("Light") then table.insert(lights, object) end
 			if object:IsA("BasePart") and object.Material == Enum.Material.Neon then table.insert(neon, object) end
@@ -42,7 +60,7 @@ function UnitLighting.Inspect(unit)
 			unit.Name .. ": BreakerPanelにGreenNeonとRedNeonが必要です")
 		assert(frame and frame:IsA("BasePart"), unit.Name .. ": BreakerPanelにframeが必要です")
 	end
-	return { panel = panel, lights = lights, neon = neon, green = green, red = red, frame = frame }
+	return { panel = panel, lights = lights, neon = neon, green = green, red = red, frame = frame, sounds = sounds }
 end
 
 local function translations()
@@ -63,6 +81,13 @@ end
 function UnitLighting.Initialize(unit)
 	local info = UnitLighting.Inspect(unit)
 	local locked = false
+	-- 音量は各クライアントのUnitSoundsだけが操作し、再生位置は進め続けます。
+	for sound, timing in info.sounds do
+		sound:SetAttribute("UnitSoundVolume", sound.Volume)
+		sound:SetAttribute("SpinDownSeconds", timing.down)
+		sound:SetAttribute("SpinUpSeconds", timing.up)
+		sound.Volume = 0
+	end
 	-- 原型は変更せず、生成する複製側だけを補正します。
 	if not info.panel then
 		if unit:GetAttribute("LightsOn") then warn(unit.Name .. ": BreakerPanelがないため消灯します") end
