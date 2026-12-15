@@ -16,8 +16,8 @@ local controllers = {}
 local exitDoor
 local exitUnit
 
-local templates, groups = UnitTemplates.Collect(workspace)
--- 使用されない原型も含め、複製や退避を始める前に構成を検証します。
+local templates, groups, originals = UnitTemplates.Collect(workspace)
+-- 制作中の原型（MaxUses = 0）は検査せず、プレイ中の退避だけ行います。
 for _, info in templates do
 	UnitLighting.Inspect(info.model)
 	if info.model:GetAttribute("Role") == "ServiceExit" then MallEscape.Inspect(info.model) end
@@ -39,6 +39,7 @@ local seed = Random.new():NextInteger(1, 2147483646)
 local random = Random.new(seed)
 local exitSide = MazeLayout.SunSide(origin:VectorToObjectSpace(Lighting:GetSunDirection()))
 local layout = MazeLayout.Generate(COLUMNS, ROWS, exitSide, seed)
+local plan = UnitTemplates.Plan(layout, groups, random)
 local startFloorFrame
 
 local mall = Instance.new("Folder")
@@ -51,12 +52,9 @@ mall:SetAttribute("Seed", seed)
 mall:SetAttribute("ExitSide", MazeLayout.Directions[exitSide].name)
 mall:SetAttribute("Origin", origin)
 
-for _, cell in layout.cells do
+for id, cell in layout.cells do
 		local column, row = cell.x, cell.z
-		local key = cell.role == "Normal" and cell.pattern or cell.role
-		local candidates = groups[cell.role][key]
-		local info = candidates[random:NextInteger(1, #candidates)]
-		local turns = MazeLayout.Rotation(info.open, cell.open)
+		local info, turns = plan[id].info, plan[id].turns
 		local unit = info.model:Clone()
 		unit.Name = string.format("%s_%02d_%02d", info.model.Name, column, row)
 		unit:SetAttribute("Column", column)
@@ -91,8 +89,8 @@ for _, cell in layout.cells do
 end
 
 -- 編集用に並べた全パターンをプレイ中だけ退避し、生成した床との重複を防ぎます。
-for _, info in templates do
-	info.model.Parent = ServerStorage
+for _, model in originals do
+	model.Parent = ServerStorage
 end
 mall.Parent = workspace
 MallEscape.Initialize(exitUnit)
