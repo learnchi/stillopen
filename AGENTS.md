@@ -164,6 +164,9 @@ https://pixabay.com/ja/sound-effects/%E3%83%86%E3%82%AF%E3%83%8E%E3%83%AD%E3%82%
 
 https://pixabay.com/ja/sound-effects/%E5%AE%B6%E5%BA%AD-noisy-ventilation-fan-61273/
 
+ドアが開く
+https://pixabay.com/ja/sound-effects/%E5%AE%B6%E5%BA%AD-open-the-iron-door-103723/
+
 
 
 ### 11. ユニットの装飾

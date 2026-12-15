@@ -34,6 +34,15 @@ function ServiceExitDoor.Initialize(unit)
 	local hinge = floor.CFrame * CFrame.new(maximum.X, center.Y, center.Z)
 	local closedPivot = door:GetPivot()
 	local relativePivot = hinge:ToObjectSpace(closedPivot)
+	local main = door:FindFirstChild("Main Part")
+	local openingSound = main and main:FindFirstChild("OpeningSound")
+	if not (openingSound and openingSound:IsA("Sound") and openingSound.SoundId ~= "") then
+		warn(unit.Name .. ": Main PartのOpeningSoundが未設定のため、通用口は無音で開きます")
+		openingSound = nil
+	else
+		openingSound.Looped = false
+		openingSound:Stop()
+	end
 	local started = false
 	local connection
 	local destroyed = false
@@ -49,7 +58,14 @@ function ServiceExitDoor.Initialize(unit)
 		startsAt = startsAt or workspace:GetServerTimeNow()
 		door:SetAttribute("DoorState", "Opening")
 		local function update()
-			local progress = math.clamp((workspace:GetServerTimeNow() - startsAt) / OPEN_DURATION, 0, 1)
+			local elapsed = workspace:GetServerTimeNow() - startsAt
+			if elapsed < 0 then return end
+			-- 字幕と同じ開始時刻まで待ち、扉が動き始めるフレームで一度だけ鳴らします。
+			if openingSound then
+				if elapsed < OPEN_DURATION then openingSound:Play() end
+				openingSound = nil
+			end
+			local progress = math.min(elapsed / OPEN_DURATION, 1)
 			local eased = TweenService:GetValue(progress, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
 			door:PivotTo(hinge * CFrame.Angles(0, OPEN_ANGLE * eased, 0) * relativePivot)
 			if progress >= 1 then

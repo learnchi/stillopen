@@ -49,12 +49,17 @@ local close = create("TextButton", {
 local bulkOff = create("TextButton", {
 	Name = "OffExceptServiceExit", Text = "通用口以外をすべてOFF", TextSize = 14, TextColor3 = ink,
 	BackgroundColor3 = Color3.fromRGB(55, 65, 80), BorderSizePixel = 0,
-	Position = UDim2.fromOffset(16, 42), Size = UDim2.new(0.5, -20, 0, 30),
+	Position = UDim2.fromOffset(16, 42), Size = UDim2.new(0.4, -20, 0, 30), TextWrapped = true,
+}, panel)
+local exitOff = create("TextButton", {
+	Name = "OffServiceExit", Text = "通用口をOFF", TextSize = 14, TextColor3 = ink,
+	BackgroundColor3 = exitColor, BorderSizePixel = 0,
+	Position = UDim2.new(0.4, 4, 0, 42), Size = UDim2.new(0.26, -8, 0, 30), TextWrapped = true,
 }, panel)
 local teleport = create("TextButton", {
 	Name = "TeleportToServiceExit", Text = "通用口へ瞬間移動", TextSize = 14, TextColor3 = ink,
 	BackgroundColor3 = Color3.fromRGB(55, 65, 80), BorderSizePixel = 0,
-	Position = UDim2.new(0.5, 4, 0, 42), Size = UDim2.new(0.5, -20, 0, 30),
+	Position = UDim2.new(0.66, 4, 0, 42), Size = UDim2.new(0.34, -20, 0, 30), TextWrapped = true,
 }, panel)
 local status = create("TextLabel", {
 	Text = "迷路の生成を待っています", TextSize = 14, TextColor3 = ink,
@@ -76,21 +81,30 @@ local canvas = create("Frame", {
 
 local markers = {}
 local pending = false
-local function requestOff(action, unit)
+local function requestOff(action, unit, button)
 	if pending then return end
 	local remote = ReplicatedStorage:FindFirstChild("DeveloperMap")
 	if not remote then return end
 	pending = true
-	bulkOff.Text = "消灯しています…"
+	local label = button and button.Text
+	if button then button.Text = "消灯中…" end
 	local ok, result = pcall(function() return remote:InvokeServer(action, unit) end)
 	pending = false
-	bulkOff.Text = "通用口以外をすべてOFF"
+	if button then button.Text = label end
 	if not ok or result ~= true then status.Text = "消灯できませんでした。もう一度操作してください" end
 end
 local function turnOff(unit)
 	requestOff("off", unit)
 end
-bulkOff.Activated:Connect(function() requestOff("offExceptServiceExit") end)
+bulkOff.Activated:Connect(function() requestOff("offExceptServiceExit", nil, bulkOff) end)
+exitOff.Activated:Connect(function()
+	local unit = exitOff:GetAttribute("Unit")
+	if not unit then
+		status.Text = "通用口のブレーカーが見つかりません。マップの更新を待ってください"
+		return
+	end
+	requestOff("off", unit, exitOff)
+end)
 teleport.Activated:Connect(function()
 	if pending then return end
 	local remote = ReplicatedStorage:FindFirstChild("DeveloperMap")
@@ -181,9 +195,12 @@ local function draw(data)
 	for _, light in data.lights do
 		marker("TextLabel", light, UDim2.fromOffset(8, 8), light.on and onColor or offColor, light.on and "+" or "-")
 	end
+	local exitUnit
 	for _, breaker in data.breakers do
+		if breaker.cell and breaker.cell.role == "ServiceExit" then exitUnit = breaker.unit end
 		marker("TextButton", breakerPosition(breaker, data.walls), UDim2.fromOffset(16, 16), breaker.on and Color3.fromRGB(85, 215, 150) or offColor, breaker.on and "B" or "×")
 	end
+	exitOff:SetAttribute("Unit", exitUnit)
 	for i = #markers, used + 1, -1 do markers[i]:Destroy(); markers[i] = nil end
 	status.Text = "白線：壁　黄＋：点灯　灰－：消灯　B：押してOFF　×：OFF済み\n青：エントランス　茶：通用口　右と下のスクロールバーで移動"
 end
@@ -200,6 +217,7 @@ task.spawn(function()
 				if ok and data then
 					draw(data)
 				else
+					exitOff:SetAttribute("Unit", nil)
 					canvas:ClearAllChildren()
 					markers = {}
 					status.Text = ok and "迷路の生成を待っています" or "マップを取得できませんでした"
