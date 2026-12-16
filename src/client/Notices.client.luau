@@ -13,22 +13,22 @@ local translations = {
 		read = "読む", notice = "張り紙", close = "閉じる",
 		EntranceClosed = {
 			title = "閉館のお知らせ",
-			body = "本日は閉館いたしました。\n通用口からお帰りください。",
+			body = "本日の営業は終了いたしました。\n\n館内にいらっしゃるお客様は、\n通用口よりお帰りくださいますよう\nお願い申し上げます。\n\nご来館ありがとうございました。",
 		},
 		ServiceExitInstructions = {
-			title = "従業員の皆様へ",
-			body = "退出前に、館内の照明をすべて消してください。\n\n各所のブレーカーを落として、全館の消灯をご確認ください。\nすべての照明が消えると、通用口の錠が開きます。",
+			title = "従業員各位\n退館時の消灯について",
+			body = "退館に際しては、各所の照明用ブレーカーを遮断し、全館の消灯を確認すること。\nなお、通用口は全館消灯をもって解錠される仕組みとなっております。\n消灯漏れのなきよう、各自十分に注意してください。\n\n管理事務所",
 		},
 	},
 	en = {
 		read = "Read", notice = "Notice", close = "Close",
 		EntranceClosed = {
-			title = "The mall is closed",
-			body = "The mall is now closed.\nPlease leave through the service exit.",
+			title = "THE MALL IS NOW CLOSED",
+			body = "All remaining visitors are kindly requested to leave the mall through the service exit.\nThank you for visiting.",
 		},
 		ServiceExitInstructions = {
-			title = "Notice to staff",
-			body = "Please turn off all lights in the mall before leaving.\n\Turn off the breakers throughout the building and check that all lights are off.\nThe service exit will unlock once all lights have been turned off.",
+			title = "NOTICE TO ALL STAFF\nEND-OF-DAY LIGHTING PROCEDURE",
+			body = "Before leaving the premises, all staff must switch off the lighting circuit breakers throughout the mall and ensure that all lights have been extinguished.\nPlease note that the service exit will unlock only when all lights throughout the building have been switched off.\nAll staff are reminded to ensure that no lights are left on.\n\nThe Management",
 		},
 	},
 }
@@ -76,8 +76,8 @@ local scroll = create("ScrollingFrame", {
 	Name = "BodyScroll", Position = UDim2.new(0, 20, 0, 72),
 	Size = UDim2.new(1, -40, 1, -144), BackgroundTransparency = 1,
 	BorderSizePixel = 0, ScrollBarThickness = 6,
-	CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y,
-	ScrollingDirection = Enum.ScrollingDirection.Y,
+	CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.None,
+	ScrollingDirection = Enum.ScrollingDirection.Y, Active = true, ScrollingEnabled = true,
 }, panel)
 local body = create("TextLabel", {
 	Name = "Body", Size = UDim2.new(1, -14, 0, 0),
@@ -87,6 +87,18 @@ local body = create("TextLabel", {
 	TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top,
 	Text = "",
 }, scroll)
+-- 折り返し後の本文の高さに合わせ、最終行の下に余白を残します。
+local function updateBodyScroll()
+	local height = math.ceil(body.AbsoluteSize.Y)
+	if height > scroll.AbsoluteWindowSize.Y then
+		height += 16
+	end
+	scroll.CanvasSize = UDim2.fromOffset(0, height)
+end
+body:GetPropertyChangedSignal("AbsoluteSize"):Connect(updateBodyScroll)
+scroll:GetPropertyChangedSignal("AbsoluteWindowSize"):Connect(updateBodyScroll)
+updateBodyScroll()
+
 local closeButton = create("TextButton", {
 	Name = "Close", AnchorPoint = Vector2.new(0.5, 1),
 	Position = UDim2.new(0.5, 0, 1, -12), Size = UDim2.new(0.6, 0, 0, 44),
@@ -117,6 +129,13 @@ local function refreshText()
 		local content = text[currentNotice:GetAttribute("NoticeId")]
 		if not content then close(); return end
 		title.Text, body.Text, closeButton.Text = content.title, content.body, text.close
+		-- タイトルの行数に合わせて表示領域を調整
+		local _, breaks = content.title:gsub("\n", "")
+		local titleHeight = 48 + breaks * 32
+
+		title.Size = UDim2.new(1, -40, 0, titleHeight)
+		scroll.Position = UDim2.new(0, 20, 0, titleHeight + 24)
+		scroll.Size = UDim2.new(1, -40, 1, -(titleHeight + 96))
 	end
 end
 local function open(part)

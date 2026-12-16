@@ -8,8 +8,8 @@ local Settings = {
 	DisconnectGrace = 0.5,
 	ClientStartTimeout = 20,
 	Translations = {
-		ja = { title = "退館しました", message = "ご来店ありがとうございました。" },
-		en = { title = "You have left the mall", message = "Thank you for visiting." },
+		ja = { title = "本日の営業は終了いたしました。", message = "またのご来館をお待ちしております。" },
+		en = { title = "The mall is now closed for the day.", message = "We look forward to welcoming you back." },
 	},
 }
 

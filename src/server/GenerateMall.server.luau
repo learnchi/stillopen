@@ -53,39 +53,39 @@ mall:SetAttribute("ExitSide", MazeLayout.Directions[exitSide].name)
 mall:SetAttribute("Origin", origin)
 
 for id, cell in layout.cells do
-		local column, row = cell.x, cell.z
-		local info, turns = plan[id].info, plan[id].turns
-		local unit = info.model:Clone()
-		unit.Name = string.format("%s_%02d_%02d", info.model.Name, column, row)
-		unit:SetAttribute("Column", column)
-		unit:SetAttribute("Row", row)
-		unit:SetAttribute("QuarterTurns", turns)
-		for direction, delta in MazeLayout.Directions do
-			unit:SetAttribute("Open" .. delta.name, cell.open[direction])
+	local column, row = cell.x, cell.z
+	local info, turns = plan[id].info, plan[id].turns
+	local unit = info.model:Clone()
+	unit.Name = string.format("%s_%02d_%02d", info.model.Name, column, row)
+	unit:SetAttribute("Column", column)
+	unit:SetAttribute("Row", row)
+	unit:SetAttribute("QuarterTurns", turns)
+	for direction, delta in MazeLayout.Directions do
+		unit:SetAttribute("Open" .. delta.name, cell.open[direction])
+	end
+	if cell.outside then unit:SetAttribute("Outside", MazeLayout.Directions[cell.outside].name) end
+	local floorFrame = origin * CFrame.new(
+		(column - (COLUMNS + 1) / 2) * cellWidth,
+		0,
+		(row - (ROWS + 1) / 2) * cellDepth
+	)
+	local rotatedFloor = floorFrame * CFrame.Angles(0, -turns * math.pi / 2, 0)
+	unit:PivotTo(rotatedFloor * info.floorToPivot)
+	for _, part in unit:GetDescendants() do
+		if part:IsA("BasePart") then
+			part.Anchored = true
 		end
-		if cell.outside then unit:SetAttribute("Outside", MazeLayout.Directions[cell.outside].name) end
-		local floorFrame = origin * CFrame.new(
-			(column - (COLUMNS + 1) / 2) * cellWidth,
-			0,
-			(row - (ROWS + 1) / 2) * cellDepth
-		)
-		local rotatedFloor = floorFrame * CFrame.Angles(0, -turns * math.pi / 2, 0)
-		unit:PivotTo(rotatedFloor * info.floorToPivot)
-		for _, part in unit:GetDescendants() do
-			if part:IsA("BasePart") then
-				part.Anchored = true
-			end
-		end
-		if cell.role == "Entrance" then
-			startFloorFrame = floorFrame * CFrame.Angles(0, -(cell.outside - 1) * math.pi / 2, 0)
-			unit:SetAttribute("IsStart", true)
-		end
-		controllers[unit] = UnitLighting.Initialize(unit)
-		if cell.role == "ServiceExit" then
-			exitDoor = ServiceExitDoor.Initialize(unit)
-			exitUnit = unit
-		end
-		unit.Parent = mall
+	end
+	if cell.role == "Entrance" then
+		startFloorFrame = floorFrame * CFrame.Angles(0, -(cell.outside - 1) * math.pi / 2, 0)
+		unit:SetAttribute("IsStart", true)
+	end
+	controllers[unit] = UnitLighting.Initialize(unit)
+	if cell.role == "ServiceExit" then
+		exitDoor = ServiceExitDoor.Initialize(unit)
+		exitUnit = unit
+	end
+	unit.Parent = mall
 end
 
 -- 編集用に並べた全パターンをプレイ中だけ退避し、生成した床との重複を防ぎます。

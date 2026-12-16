@@ -43,7 +43,7 @@ local function receive(packet)
 	local entry = Messages[packet.id]
 	if type(entry) ~= "table" or packet.sequence <= latestSequence then return end
 	latestSequence = packet.sequence
-	active = { packet = packet, entry = entry }
+	active = packet
 end
 local function receiveLatest()
 	local encoded = event:GetAttribute("Latest")
@@ -57,8 +57,8 @@ receiveLatest()
 
 RunService.RenderStepped:Connect(function()
 	if not active then return end
-	local packet, entry = active.packet, active.entry
-	local elapsed = workspace:GetServerTimeNow() - packet.startsAt
+	local id, elapsed = Messages.GetCurrent(active.id, workspace:GetServerTimeNow() - active.startsAt)
+	local entry = Messages[id]
 	if elapsed < 0 then label.Visible = false; return end
 	if elapsed >= entry.duration + entry.fadeDuration then
 		label.Visible = false
@@ -67,7 +67,7 @@ RunService.RenderStepped:Connect(function()
 	end
 	local locale = script:GetAttribute("LocaleOverride")
 	if type(locale) ~= "string" or locale == "" then locale = LocalizationService.RobloxLocaleId end
-	label.Text = Messages.GetText(packet.id, locale)
-	label.TextTransparency = math.clamp((elapsed - entry.duration) / entry.fadeDuration, 0, 1)
+	label.Text = Messages.GetText(id, locale)
+	label.TextTransparency = if elapsed < entry.duration then 0 else (elapsed - entry.duration) / entry.fadeDuration
 	label.Visible = true
 end)
