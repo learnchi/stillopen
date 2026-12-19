@@ -8,6 +8,7 @@ local directions = {
 }
 local cells, entrance, serviceExit = {}, nil, nil
 local counts = {}
+local wallNames = { "Wall_Front", "Wall_Right", "Wall_Back", "Wall_Left" }
 assert(#mall:GetChildren() == columns * rows)
 for _, model in mall:GetChildren() do
 	local x, z = model:GetAttribute("Column"), model:GetAttribute("Row")
@@ -28,7 +29,11 @@ for _, model in mall:GetChildren() do
 			else
 				assert(part.Anchored)
 			end
-			if part.Name:lower() == "wall" then
+			if part.Name:lower() == "wall" or table.find(wallNames, part.Name) then
+				local v = floor.CFrame:PointToObjectSpace(part.Position)
+				local localSide = math.abs(v.X / floor.Size.X) > math.abs(v.Z / floor.Size.Z)
+					and (v.X > 0 and 2 or 4) or (v.Z > 0 and 3 or 1)
+				assert(part.Name:lower() == "wall" or part.Name == wallNames[localSide], part:GetFullName())
 				local offset = origin:VectorToObjectSpace(part.Position - floor.Position)
 				local side = math.abs(offset.X) > math.abs(offset.Z)
 					and (offset.X > 0 and 2 or 4) or (offset.Z > 0 and 3 or 1)

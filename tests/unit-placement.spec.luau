@@ -4,6 +4,18 @@ local Templates = require(service.UnitTemplates)
 local Maze = require(service.MazeLayout)
 local templates, groups = Templates.Collect(workspace)
 
+local copy = workspace.Unit_TJunction:Clone()
+local wall = copy:FindFirstChild("Wall_Front", true) or copy:FindFirstChild("Wall", true)
+wall.Name = "Wall"
+assert(not Templates.Read(copy).open[1])
+wall.Name = "Wall_Back"
+assert(not pcall(Templates.Read, copy))
+wall.CFrame = copy.Floor.CFrame * CFrame.new(0, 0, copy.Floor.Size.Z / 2)
+wall:SetAttribute("ExteriorOnly", true)
+local back = Templates.Read(copy)
+assert(back.open[1] and not back.open[3] and back.exterior[3])
+copy:Destroy()
+
 local function straight(x, z)
 	return { role = "Normal", pattern = "Straight", x = x, z = z, open = { true, false, true, false } }
 end

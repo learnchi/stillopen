@@ -1,6 +1,7 @@
 -- ServerScriptServiceのScript「DeveloperMap」に配置します。
 local RunService = game:GetService("RunService")
 if not RunService:IsStudio() then return end
+local UnitTemplates = require(script.Parent.UnitTemplates)
 
 local remote = Instance.new("RemoteFunction")
 remote.Name = "DeveloperMap"
@@ -36,7 +37,7 @@ local function snapshot(mall)
 			table.insert(data.breakers, marker)
 		end
 		for _, object in unit:GetDescendants() do
-			if object:IsA("BasePart") and object.Name == "Wall" then
+			if UnitTemplates.IsWall(object) then
 				local wall = position(object.Position)
 				local right = origin:VectorToObjectSpace(object.CFrame.RightVector)
 				wall.width, wall.depth = object.Size.X, object.Size.Z

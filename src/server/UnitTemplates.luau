@@ -1,6 +1,11 @@
 -- Studioで作ったモデルの属性とWallから、接続情報を読み取ります。
 local MazeLayout = require(script.Parent.MazeLayout)
 local UnitTemplates = {}
+local wallDirections = { Wall_Front = 1, Wall_Right = 2, Wall_Back = 3, Wall_Left = 4 }
+
+function UnitTemplates.IsWall(part)
+	return part:IsA("BasePart") and (wallDirections[part.Name] ~= nil or part.Name:lower() == "wall")
+end
 
 local function attribute(object, name, default)
 	local value = object:GetAttribute(name)
@@ -25,13 +30,14 @@ function UnitTemplates.Read(model)
 	local open = { true, true, true, true }
 	local exterior = {}
 	for _, part in model:GetDescendants() do
-		if part:IsA("BasePart") and part.Name:lower() == "wall" then
+		if UnitTemplates.IsWall(part) then
 			local position = floor.CFrame:PointToObjectSpace(part.Position)
 			local x, z = position.X / (floor.Size.X / 2), position.Z / (floor.Size.Z / 2)
 			assert(math.max(math.abs(x), math.abs(z)) > 0.8, model.Name .. ": Wallは床の端に置いてください")
-			local direction
-			if math.abs(x) > math.abs(z) then direction = x > 0 and 2 or 4
-			else direction = z > 0 and 3 or 1 end
+			local side = math.abs(x) > math.abs(z) and (x > 0 and 2 or 4) or (z > 0 and 3 or 1)
+			-- 旧名のWallだけは位置から方向を決める。
+			local direction = wallDirections[part.Name] or side
+			assert(direction == side, part:GetFullName() .. ": 壁の名前とFloorから見た位置が一致しません")
 			open[direction] = false
 			if attribute(part, "ExteriorOnly", false) then
 				assert(not exterior[MazeLayout.Opposite(direction)], model.Name .. ": 向かい合う壁を両方とも外周に指定できません")
