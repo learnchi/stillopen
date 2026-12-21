@@ -35,6 +35,7 @@ textSize.MinTextSize = 14
 textSize.MaxTextSize = 26
 textSize.Parent = label
 
+local displayedId, displayedLocale
 local latestSequence = 0
 local active
 local function receive(packet)
@@ -67,7 +68,13 @@ RunService.RenderStepped:Connect(function()
 	end
 	local locale = script:GetAttribute("LocaleOverride")
 	if type(locale) ~= "string" or locale == "" then locale = LocalizationService.RobloxLocaleId end
-	label.Text = Messages.GetText(id, locale)
+	if id ~= displayedId or locale ~= displayedLocale then
+		local text, auto = Messages.GetText(id, locale)
+		gui.AutoLocalize = auto
+		label.AutoLocalize = auto
+		label.Text = text
+		displayedId, displayedLocale = id, locale
+	end
 	label.TextTransparency = if elapsed < entry.duration then 0 else (elapsed - entry.duration) / entry.fadeDuration
 	label.Visible = true
 end)

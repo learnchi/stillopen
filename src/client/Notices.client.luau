@@ -7,7 +7,7 @@ local ContextActionService = game:GetService("ContextActionService")
 local player = Players.LocalPlayer
 
 -- 動作確認時はこのLocalScriptのString属性LocaleOverrideにjaまたはenを設定できます。
--- 未設定ならRobloxの表示言語を使用します。未対応の言語は英語で表示します。
+-- 日英以外では英語を原文にし、Robloxに訳文があれば表示します。
 local translations = {
 	ja = {
 		read = "読む", notice = "張り紙", close = "閉じる",
@@ -38,7 +38,8 @@ local function language()
 	if type(locale) ~= "string" or locale == "" then
 		locale = LocalizationService.RobloxLocaleId
 	end
-	return translations[locale:lower():match("^[a-z]+")] or translations.en
+	local text = translations[locale:lower():match("^[a-z]+")]
+	return text or translations.en, text == nil
 end
 
 local function create(className, properties, parent)
@@ -71,7 +72,9 @@ local title = create("TextLabel", {
 	Size = UDim2.new(1, -40, 0, 48), BackgroundTransparency = 1,
 	TextColor3 = Color3.fromRGB(42, 35, 28), Font = Enum.Font.GothamBold,
 	TextSize = 26, TextWrapped = true, Text = "",
+	TextScaled = true,
 }, panel)
+create("UITextSizeConstraint", { MaxTextSize = 26 }, title)
 local scroll = create("ScrollingFrame", {
 	Name = "BodyScroll", Position = UDim2.new(0, 20, 0, 72),
 	Size = UDim2.new(1, -40, 1, -144), BackgroundTransparency = 1,
@@ -103,8 +106,9 @@ local closeButton = create("TextButton", {
 	Name = "Close", AnchorPoint = Vector2.new(0.5, 1),
 	Position = UDim2.new(0.5, 0, 1, -12), Size = UDim2.new(0.6, 0, 0, 44),
 	BackgroundColor3 = Color3.fromRGB(65, 55, 43), TextColor3 = Color3.new(1, 1, 1),
-	TextSize = 22, Font = Enum.Font.Gotham, Text = "", Selectable = true,
+	TextScaled = true, Font = Enum.Font.Gotham, Text = "", Selectable = true,
 }, panel)
+create("UITextSizeConstraint", { MaxTextSize = 22 }, closeButton)
 
 local prompts = {}
 local currentNotice, previousSelection
@@ -120,8 +124,10 @@ local function close()
 	setPromptsEnabled(true)
 end
 local function refreshText()
-	local text = language()
+	local text, auto = language()
+	gui.AutoLocalize = auto
 	for _, prompt in prompts do
+		prompt.AutoLocalize = auto
 		prompt.ActionText = text.read
 		prompt.ObjectText = text.notice
 	end
@@ -170,10 +176,10 @@ local function register(part)
 	local attachment = create("Attachment", {
 		Name = "NoticePromptAttachment", Position = Vector3.new(0, 0, part.Size.Z / 2 + 0.1),
 	}, part)
-	local text = language()
+	local text, auto = language()
 	local prompt = create("ProximityPrompt", {
 		Name = "ReadNotice", ActionText = text.read, ObjectText = text.notice,
-		AutoLocalize = false, KeyboardKeyCode = Enum.KeyCode.E,
+		AutoLocalize = auto, KeyboardKeyCode = Enum.KeyCode.E,
 		GamepadKeyCode = Enum.KeyCode.ButtonX, HoldDuration = 0,
 		MaxActivationDistance = 12, RequiresLineOfSight = true, ClickablePrompt = true,
 		Enabled = not gui.Enabled,

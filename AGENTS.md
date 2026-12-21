@@ -1,5 +1,7 @@
 # Still Open
 
+## ユニット内に店舗を制作する際は、studio/shop-guidelines.mdを必ず参照すること。
+
 ## 現在の方針
 
 Codexが小さなステップごとに作成し、ユーザーがRoblox Studioで動作を確認する。確認を重ねながら次のステップへ進む。

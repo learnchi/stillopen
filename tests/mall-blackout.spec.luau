@@ -55,4 +55,11 @@ assert(second == "ServiceExitUnlocked" and elapsed == 0)
 assert(Messages.GetText(second, "ja-jp") == "通用口の錠が解除されました。")
 assert(Messages.GetText(second, "en-us") == Messages.GetText(second, "fr-fr"))
 assert(Messages.GetText("AllLightsOff", "en-us") == Messages.GetText("AllLightsOff", "fr-fr"))
+for _, id in { "AllLightsOff", second } do
+	for _, locale in { "ja-jp", "en-us", "fr-fr", "ko-kr" } do
+		local source, auto = Messages.GetText(id, locale)
+		assert(auto == (locale == "fr-fr" or locale == "ko-kr"))
+		if auto then assert(source == Messages[id].translations.en) end
+	end
+end
 print("MALL_BLACKOUT_TEST_PASSED: completion, exclusion, lock, single notification, translations")
