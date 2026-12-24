@@ -1,6 +1,6 @@
 # Still Open
 
-## ユニット内に店舗を制作する際は、studio/shop-guidelines.mdを必ず参照すること。
+## ユニット内に制作する際は、studio/shop-guidelines.mdを必ず参照すること。
 
 ## 現在の方針
 

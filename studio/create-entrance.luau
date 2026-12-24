@@ -188,10 +188,29 @@ for k=1,42 do
  for _,s in {-1,1} do part(stairs,"織り縁",C(x,y+.064,18+s*8.02),48/42,.025,.18,"d5a761",cloth) end
  part(stairs,"真鍮の段鼻",C(x-.548,y+.027,18),.113,.1,17.08,brass,metal)
 end
+local function stripeSides(step, top)
+ step.Color=Color3.fromHex("485563")
+ top.Color3=Color3.fromHex("778ea5")
+ for _,face in {Enum.NormalId.Left, Enum.NormalId.Right, Enum.NormalId.Front, Enum.NormalId.Back} do
+  local name="鋼製ステップの溝_"..face.Name
+  local stripe=step:FindFirstChild(name) or top:Clone()
+  stripe.Name=name
+  stripe.Face=face
+  stripe.Color3=top.Color3
+  local across=face==Enum.NormalId.Left or face==Enum.NormalId.Right
+  stripe.Rotation=top.Rotation+(across and 90 or 0)
+  local uv=top.UVScale
+  -- 縦面は画像を90度回すため、段幅方向の倍率を上面のVから横軸へ移す。
+  stripe.UVScale=if across then Vector2.new(uv.Y,uv.X*step.Size.Y/step.Size.X)
+   else Vector2.new(uv.X,uv.Y*step.Size.Y/step.Size.Z)
+  stripe.Parent=step
+ end
+end
 for k=1,36 do
  local x=-10+(k-.5)*48/36 local y=.75+28*k/36
- local p=part(escalator,"鋼製ステップ",C(x,y-.494,32.75),48/36,.988,5.76,"5e605a",metal)
- local grooves=decal(p,"Top","123537974059612",.15,"a49f8a") grooves.UVScale=Vector2.new(.18,.45)
+ local p=part(escalator,"鋼製ステップ",C(x,y-.494,32.75),48/36,.988,5.76,"485563",metal)
+ local grooves=decal(p,"Top","123537974059612",.15,"778ea5") grooves.UVScale=Vector2.new(.18,.45)
+ stripeSides(p,grooves)
  part(escalator,"黄線",C(x-.595,y+.018,32.75),.119,.041,5.69,"c59436",metal)
 end
 for _,s in {-1,1} do
