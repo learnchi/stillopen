@@ -79,7 +79,21 @@ local sign = box(lit,"うどんそば",-.59,5.31,1.888,1.71,2.49,.052,"ffdf9e",M
 printLabel(sign,"89212021292142",0,0,1,1)
 local lamp = Instance.new("SurfaceLight")
 lamp.Face,lamp.Color,lamp.Angle = Enum.NormalId.Back,Color3.fromRGB(255,207,126),120
-lamp.Range,lamp.Brightness,lamp.Parent = 8,.7,sign
+lamp.Range,lamp.Parent = 8,sign
+-- 絵柄越しに乳白板の光を見せ、消灯時は印刷だけを残す。
+sign:FindFirstChildOfClass("Decal").Transparency=.18
+lamp.Brightness=1.15
+local diffuser=Instance.new("Part")
+diffuser.Name="行灯の拡散光"
+diffuser.Size=Vector3.new(sign.Size.X*.94,sign.Size.Y*.96,.03)
+diffuser.CFrame=sign.CFrame*CFrame.new(0,0,.68)
+diffuser.Anchored,diffuser.Transparency,diffuser.CastShadow=true,1,false
+diffuser.CanCollide,diffuser.CanTouch,diffuser.CanQuery=false,false,false
+local fill=Instance.new("SurfaceLight")
+fill.Face,fill.Angle=Enum.NormalId.Front,95
+fill.Color,fill.Range,fill.Brightness=Color3.fromRGB(255,232,183),1.8,1.45
+fill.Enabled,fill.Parent=lamp.Enabled,diffuser
+diffuser.Parent=sign
 box(screen,"ステンレス帯",-.59,3.91,1.89,1.81,.036,.04,steel)
 box(screen,"銘板",-.55,3.79,1.89,.58,.11,.04,steel)
 for j=1,2 do box(screen,"注意札",.087,3.62+j*.19,1.918,.31,.15,.04,cream) end
