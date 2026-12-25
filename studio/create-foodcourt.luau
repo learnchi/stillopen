@@ -98,9 +98,26 @@ for _,x in {-28,0,28} do
 	light(tube,1.45,23,true)
 end
 local names={"ラーメン","かけそば","かけうどん","焼きそば","たこ焼き（6個）","カレーライス","ソフトクリーム","クリームソーダ","ジュース","コーヒー","ホットドッグ"}
-local prices={200,180,180,180,120,250,100,200,120,180,150}
+local prices={200,180,180,180,100,250,100,200,120,150,150}
 -- menu-11.png の短冊ごとの境界。隣の札の印刷を除くため両端を4pxずつ空ける。
 local edges={0,197,382,566,745,915,1088,1259,1432,1610,1787,1961}
+-- 同じ短冊画像のソフトクリームとホットドッグから赤い数字だけを流用。
+local function priceStrip(paper,i)
+	local source=({[5]=7,[10]=11})[i]
+	if not source then return end
+	local h=paper.Size.Y
+	local strip=Instance.new("Part")
+	strip.Name="価格表示"
+	strip.Anchored,strip.CanCollide,strip.CanTouch,strip.CanQuery=true,false,false,false
+	strip.CastShadow=false
+	strip.Size=V(paper.Size.X,h*.142,.012)
+	strip.CFrame=paper.CFrame*C(0,-h*.405,paper.Size.Z/2+.006)
+	strip.Color=paper.Color
+	local d=printFace(strip,"91798394096937")
+	d.UVScale=Vector2.new((edges[source+1]-edges[source]-8)/1961,.142)
+	d.UVOffset=Vector2.new((edges[source]+4)/1961,.834)
+	strip.Parent=paper
+end
 cyl(menu,"吊り棒",0,15.39,-25,35,.11,trim,"x")
 for _,x in {-17,17} do cyl(menu,"吊り金具",x,15.68,-25,.61,.1,trim) end
 for i,name in names do
@@ -112,6 +129,7 @@ for i,name in names do
 	local d=printFace(paper,"91798394096937")
 	d.UVScale=Vector2.new((edges[i+1]-edges[i]-8)/1961,.99)
 	d.UVOffset=Vector2.new((edges[i]+4)/1961,.005)
+	priceStrip(paper,i)
 	part(menu,"クリップ",0,.095,.04,.34,.43,.125,trim,steel)
 	frame=floor
 end
@@ -425,6 +443,94 @@ for _,p in root:GetDescendants() do
 		printFace(p,"11254907942",face,.865,"a4a199").Name="擦れ"
 	end
 end
+-- 客席や既設の行灯を動かさずに、カウンター側だけを飾る。
+local decor=group(root,"のぼりと赤提灯")
+local flags=group(decor,"のぼり")
+local lanterns=group(decor,"赤提灯")
+local dishes={"うどん","そば","ラーメン","たこ焼"}
+local function panelPrint(p,id,face,u,w)
+	local d=printFace(p,id,face)
+	d.UVOffset=Vector2.new(u,.003)
+	d.UVScale=Vector2.new(w,.994)
+end
+-- 布を少したわませる。裏面でも文字を読めるように絵柄の順序を反転。
+for _,spec in {{-44,-14.4,32,2},{-35.8,-18.3,12,1},{24.4,-15.4,-18,3},{43.8,-17.4,-38,4}} do
+	local x,z,angle,index=table.unpack(spec)
+	local m=group(flags,dishes[index])
+	local base=floor*C(x,0,z)*R(0,math.rad(angle),0)
+	frame=base
+	local post=-2.12
+	cyl(m,"注水台",post,.32,0,.64,2.54,"ada48c",nil,plastic,true)
+	cyl(m,"台の肩",post,.68,0,.18,2.15,"c6bea6",nil,plastic)
+	cyl(m,"支柱受け",post,1,0,.54,.55,trim)
+	cyl(m,"竿",post,7.67,0,13.46,.146,"ded9c3",nil,plastic)
+	cyl(m,"継ぎ輪",post,7.03,0,.32,.19,green)
+	ball(m,"竿頭",V(post,14.43,0),.3,green)
+	cyl(m,"横棒",-.07,14.09,0,4.73,.116,ivory,"x")
+	for i=0,5 do
+		part(m,"横の乳",post+.16,2.34+i*2.26,0,.51,.29,.1,ivory,mat.Fabric)
+	end
+	for i=0,3 do
+		part(m,"上の乳",-1.65+i*1.1,13.99,0,.34,.34,.14,ivory,mat.Fabric)
+	end
+	local folds={0,.05,.14,.08,-.07,-.14,-.04,.12,.16}
+	for i=1,8 do
+		local dz=folds[i+1]-folds[i]
+		frame=base*C((i-4.5)*.48,8.09,(folds[i]+folds[i+1])/2)*R(0,-math.atan(dz/.48),0)
+		local cloth=part(m,"染め布",0,0,0,math.sqrt(.48^2+dz^2)+.004,11.52,.026,({red,"202e49","ffd446",red})[index],mat.Fabric)
+		for _,face in {"Back","Front"} do
+			local strip=face=="Back" and i-1 or 8-i
+			panelPrint(cloth,"82908005080937",face,(index-1)*.25+.001+strip*.031,.031)
+		end
+	end
+end
+
+-- 中央の短冊を避けて軒の両端に吊るす。発光部分をブレーカーに連動。
+for _,side in {-1,1} do
+	frame=floor
+	local rail=group(lanterns,side<0 and "左の軒" or "右の軒")
+	cyl(rail,"吊り竿",side*29,16.18,-22.72,21,.13,dark,"x")
+	for _,x in {19,29,39} do
+		bar(rail,"持ち出し金具",V(x*side,16.18,-24.24),V(x*side,16.18,-22.72),.14,dark)
+		bar(rail,"斜材",V(x*side,16.94,-24.23),V(x*side,16.18,-22.78),.086,trim)
+	end
+	for i=1,4 do
+		local index=side<0 and ({2,1,2,1})[i] or ({3,4,3,4})[i]
+		local m=group(rail,dishes[index].."提灯"..i)
+		local lit=group(m,"ControlledLighting")
+		local y=i%2==1 and 12.66 or 12.21
+		local x=side*(20.3+(i-1)*5.8)
+		frame=floor*C(x,y,-22.72)*R(0,-side*(i-1)*.083,0)
+		cyl(m,"電線",0,(16.18-y+2.48)/2,0,16.18-y-2.48,.066,dark)
+		for _,s in {-1,1} do
+			bar(m,"吊り金",V(0,2.66,0),V(.53*s,2.31,0),.05,chrome)
+			cyl(m,"黒塗りの口輪",0,s*2.25,0,.31,1.47,"271d19")
+			cyl(m,"口輪の縁",0,s*2.14,0,.078,1.64,"44261a")
+			for j,d in {2.36,2.18,1.88} do
+				cyl(lit,"蛇腹",0,s*(1.68+j*.132),0,.138,d,"e54b28",nil,glow)
+			end
+		end
+		local core=cyl(lit,"赤い和紙",0,0,0,3.5,2.4,"e74322",nil,glow)
+		for k=-7,7 do
+			cyl(m,"竹ひご",0,k*.222,0,.025,2.413,"aa321b",nil,mat.Fabric)
+		end
+		-- 円周に沿って刷り文字を巻き付ける。
+		local home=frame
+		local step=1.82/9
+		for j=0,8 do
+			frame=home*R(0,(j-4)*step,0)
+			local skin=part(lit,"刷り文字",0,0,1.214,2*1.227*math.tan(step/2)+.002,3.49,.025,"ed4823",glow)
+			panelPrint(skin,"136020048859052","Back",(4-index)*.25+.001+j*.248/9,.248/9)
+		end
+		frame=home
+		if i%2==0 then
+			light(core,.68,11,false)
+			core.PointLight.Color=Color3.fromRGB(255,139,77)
+		end
+	end
+end
+frame=floor
+
 -- 既存の店舗や設備を変更する前に配置範囲と照明を検査
 local count,lamps=0,0
 for _,p in root:GetDescendants() do
@@ -439,7 +545,11 @@ for _,p in root:GetDescendants() do
 	local a,b=cf.Position-e,cf.Position+e
 	assert(a.X>=-54.003 and b.X<=54.003 and a.Z>=-54.003 and b.Z<=54.003
 		and a.Y>=-.003 and b.Y<=25.003,p:GetFullName().." "..tostring(a).." "..tostring(b))
-	assert(b.Z<=-16 or (a.Z>=16 and (a.X>=16 or b.X<=-16)),p:GetFullName().." 通路")
+	if p:IsDescendantOf(flags) then
+		assert(b.Z<=-11 and (a.X>=19 or b.X<=-19),p:GetFullName().." のぼり")
+	else
+		assert(b.Z<=-16 or (a.Z>=16 and (a.X>=16 or b.X<=-16)),p:GetFullName().." 通路")
+	end
 	assert(not ((b.X>42.001 or a.X< -42.001) and (a.Z< -42.001 or b.Z>42.001)),p:GetFullName().." 柱")
 	count+=1
 end

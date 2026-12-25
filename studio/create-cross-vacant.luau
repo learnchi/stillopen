@@ -20,6 +20,44 @@ local function model(parent, name)
 	return obj
 end
 
+-- 直進ユニットの端面を流用し、店内側の仕上げと柱の間に納める。
+local straight = workspace.Unit_Straight_vacant
+local template = straight.Vacant_East.ReturnBack
+local function makeReturns(base)
+	local returns = model(nil,"外周シャッター")
+	local scale = Vector3.new(24/24.42,24.96/25,.39)
+	local source = straight.Floor.CFrame*CFrame.new(29.75,.75,52.5)
+	for side=1,2 do
+		local dest = side==1 and base*CFrame.new(29.95,0,53.54)
+			or base*CFrame.new(53.54,0,29.95)*CFrame.Angles(0,math.pi/2,0)
+		local face = template:Clone()
+		face.Name = side==1 and "奥側" or "横側"
+		face.Parent = returns
+		for _,p in face:GetDescendants() do
+			if not p:IsA("BasePart") then continue end
+			local c = source:ToObjectSpace(p.CFrame)
+			p.Size *= c:VectorToObjectSpace(scale):Abs()
+			p.CFrame = dest*CFrame.new(c.Position*scale)*c.Rotation
+			p.Anchored = true
+			local cf = base:ToObjectSpace(p.CFrame)
+			local h = p.Size/2
+			local e = cf.RightVector:Abs()*h.X+cf.UpVector:Abs()*h.Y+cf.LookVector:Abs()*h.Z
+			local a,b = cf.Position-e,cf.Position+e
+			assert(b.X<=54 and b.Z<=54 and a.Y>=-.001 and b.Y<=25 and math.min(b.X,b.Z)<=42,p.Name)
+		end
+	end
+	return returns
+end
+local function fitBacking(shell)
+	-- 室内側の面を53の位置に保ち、外側の余白をシャッターの金具に使う。
+	for _,name in {"奥壁","側壁"} do
+		local p = shell[name]
+		local axis = name=="奥壁" and Vector3.zAxis or Vector3.xAxis
+		p.Size -= axis*.8
+		p.CFrame *= CFrame.new(axis*-.4)
+	end
+end
+
 local built = {}
 local count = 0
 for i, spec in shops do
@@ -48,6 +86,12 @@ for i, spec in shops do
 	local shell = model(shop, "内装")
 	part(shell,"奥壁",29.5,12.48,53.45, 25,24.96,.9, plaster,M.Plaster,true)
 	part(shell,"側壁",53.45,12.48,29.5, .9,24.96,25, plaster,M.Plaster,true)
+	fitBacking(shell)
+	local returns = makeReturns(base)
+	returns.Parent = shop
+	for _,p in returns:GetDescendants() do
+		if p:IsA("BasePart") then count += 1 end
+	end
 	part(shell,"巾木",29.5,.52,52.9, 25,1.04,.18, wood,M.Wood)
 	part(shell,"巾木",52.9,.52,29.5, .18,1.04,25, wood,M.Wood)
 	part(shell,"下がり天井",35,19.8,29.45, 35.9,.5,24.9, plaster,M.Plaster,true)
