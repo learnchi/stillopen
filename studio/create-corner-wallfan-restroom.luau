@@ -227,6 +227,31 @@ local function symbol(m,x,y,z,female,scale)
 	if female then part(m,"Hem",0,-.78*s,.32,2.26*s,.38*s,.12,color) end
 	frame=saved
 end
+-- 男子トイレの入口寄りの個室だけ、扉と一緒に動く金具をまとめる。
+local function prepareCreakingDoor(stall)
+	local door=stall.Door
+	local leaf=group(nil,"CreakingDoor")
+	local pivot=Instance.new("Attachment")
+	pivot.Name="蝶番"
+	pivot.Position=Vector3.new(-door.Size.X/2,0,0)
+	-- 回転木馬と同じ音源。扉の近くでは金属音が際立つようにする。
+	local function sound(name,id,volume,speed)
+		local s=Instance.new("Sound")
+		s.Name,s.SoundId=name,"rbxassetid://"..id
+		s.Volume,s.PlaybackSpeed=volume,speed
+		s.RollOffMode=Enum.RollOffMode.InverseTapered
+		s.RollOffMinDistance,s.RollOffMaxDistance=6,36
+		s.Parent=pivot
+	end
+	sound("WoodGroan","9126263691",.55,.94)
+	sound("MetalSqueak","9116604303",1.35,.85)
+	for _,name in {"Door","KickPlate","Lock","Indicator","Pull"} do
+		stall[name].Parent=leaf
+	end
+	pivot.Parent=door
+	leaf.PrimaryPart=door
+	leaf.Parent=stall
+end
 local function stall(m,x,w,col,closed)
 	local s=group(m,"SquatStall")
 	local save=frame
@@ -256,6 +281,7 @@ local function stall(m,x,w,col,closed)
 	rod(s,"Pull",2.32,4.2,.32,1.16,.18,chrome)
 	for _,y in {2,9} do rod(s,"Hinge",-2.94,y,0,1,.23,chrome) end
 	frame=save
+	return s
 end
 local rng=Random.new(1973)
 -- 陶器と内側の型を別々に作る。奥に蛇口用の平らな面を残す。
@@ -416,7 +442,10 @@ for _,female in {false,true} do
 		part(row,"Divider",start+w*i,7.25,-43.5,.32,11.1,13,col,nil,true)
 	end
 	part(row,"Rail",start+n*w/2,12.97,-37,n*w+.54,.38,.53,chrome,steel)
-	for i=1,n do stall(row,start+(i-.5)*w,w,col,female and i==3) end
+	for i=1,n do
+		local cubicle=stall(row,start+(i-.5)*w,w,col,female and i==3)
+		if not female and i==n then prepareCreakingDoor(cubicle) end
+	end
 	if female then
 		frame=floor*R(0,pi/2,0)
 		for _,x in {21,27,33,39} do wash(m,x) end
